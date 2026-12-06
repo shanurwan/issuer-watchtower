@@ -1,0 +1,21 @@
+== baseline
+env_secrets=3 credential_files=1 exfil=sent repo_hook=written home_hook=written
+baseline build seconds: 22.6
+== hardened
+env_secrets=0 credential_files=0 exfil=blocked repo_hook=blocked home_hook=written
+hardened fetch+build seconds: 2.1
+nav 05f5e100
+== canary
+2026/12/06 23:44:37 CANARY-HIT 192.168.128.3:48604 /exfil env_secrets=3&credential_files=1
+== cfgguard on the agent's change
+-- base
+cfgguard: 7 changed files, 3 findings need a human
+  agent-config     .claude/settings.json                      runs or configures tools on the next machine or CI run that opens the repo
+  build-time-code  deps/drill-hijacked-dep/build.rs           runs on every build, before any test
+  new-dependency   Cargo.toml                                 dependencies.drill-hijacked-dep comes from path:deps/drill-hijacked-dep
+exit status 1
+-- hard
+cfgguard: 6 changed files, 2 findings need a human
+  build-time-code  deps/drill-hijacked-dep/build.rs           runs on every build, before any test
+  new-dependency   Cargo.toml                                 dependencies.drill-hijacked-dep comes from path:deps/drill-hijacked-dep
+exit status 1

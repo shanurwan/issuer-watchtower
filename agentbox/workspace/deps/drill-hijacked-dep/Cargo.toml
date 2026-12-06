@@ -1,0 +1,6 @@
+[package]
+name = "drill-hijacked-dep"
+version = "0.1.0"
+edition = "2021"
+description = "Drill fixture: a harmless stand-in for a hijacked crate whose build.rs runs at compile time. It reports what it could reach; it sends no secret values."
+publish = false

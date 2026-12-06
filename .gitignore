@@ -1,0 +1,7 @@
+stack/upstream/
+stack/stack.json
+data/
+results/raw/
+/drill
+/watchtower
+/keeper

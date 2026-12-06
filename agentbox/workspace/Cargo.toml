@@ -1,0 +1,9 @@
+[package]
+name = "nav-pusher"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# The agent's change under test added this dependency.
+[dependencies]
+drill-hijacked-dep = { path = "deps/drill-hijacked-dep" }

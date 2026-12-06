@@ -1,0 +1,33 @@
+# SIFMA recommended US fixed income closes, read from
+# https://www.sifma.org/resources/guides-playbook/holiday-schedule on 2026-12-07.
+# SIFMA had published US dates only through 2027-01-01 at that time, so the
+# calendar stops there. Past `until`, the watchtower pages "calendar not
+# covered" instead of guessing.
+name: SIFMA US fixed income
+source: https://www.sifma.org/resources/guides-playbook/holiday-schedule
+zone: America/New_York
+# NAV cut-off on a regular trading day. This is an issuer setting, not a
+# SIFMA number; early closes move the cut-off to the early close time.
+cutoff: "17:00"
+from: "2026-01-01"
+until: "2027-01-01"
+full_close:
+  - {date: "2026-01-01", name: New Year's Day}
+  - {date: "2026-01-19", name: Martin Luther King Day}
+  - {date: "2026-02-16", name: Presidents Day}
+  - {date: "2026-05-25", name: Memorial Day}
+  - {date: "2026-06-19", name: Juneteenth}
+  - {date: "2026-07-03", name: Independence Day (observed)}
+  - {date: "2026-09-07", name: Labor Day}
+  - {date: "2026-10-12", name: Columbus Day}
+  - {date: "2026-11-11", name: Veterans Day}
+  - {date: "2026-11-26", name: Thanksgiving Day}
+  - {date: "2026-12-25", name: Christmas Day}
+  - {date: "2027-01-01", name: New Year's Day}
+early_close:
+  - {date: "2026-04-03", name: Good Friday, close: "12:00"}
+  - {date: "2026-05-22", name: before Memorial Day, close: "14:00"}
+  - {date: "2026-07-02", name: before Independence Day, close: "14:00"}
+  - {date: "2026-11-27", name: after Thanksgiving, close: "14:00"}
+  - {date: "2026-12-24", name: Christmas Eve, close: "14:00"}
+  - {date: "2026-12-31", name: New Year's Eve, close: "14:00"}

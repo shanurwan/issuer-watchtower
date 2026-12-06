@@ -1,0 +1,1122 @@
+{
+  "stack": {
+    "timelock": "0x5fbdb2315678afecb367f032d93f642f64180aa3",
+    "issuanceManager": "0xcf7ed3acca5a467e9e704c703e8d87f634fb0fc9",
+    "factory": "0x5fc8d32690cc91d4c39d9d3abcbd16989f875707",
+    "sanctionsMirror": "0xe7f1725e7734ce288f8367e1bb143e90bb3f0512",
+    "tokenCAT": "0x1118913f6fac8b0371c66388a0d34fa9caf3e283",
+    "navCAT": "0x23db4a08f2272df049a4932a4cc3a6dc1002b33e",
+    "forwarderCAT": "0x8efa1819ff5b279077368d44b593a4543280e402",
+    "tokenCITI": "0x47c84da8dbf5104a0da4b8553e3429499f91a5b5",
+    "navCITI": "0xa14d9c7a916db01cca55ec21be1f7665c326928f",
+    "forwarderCITI": "0x1c8d7d133c0c4ac780fc1a4f71913fb6625f7de5"
+  },
+  "sdn_published": "2026-12-02",
+  "sdn_evm_addresses": 127,
+  "replay": {
+    "From": "2026-12-03T20:00:00-05:00",
+    "To": "2027-01-01T23:00:00-05:00",
+    "HourlyPolls": 700,
+    "NonTradingPolls": 240,
+    "TradingDays": 20,
+    "NAVPushes": 38,
+    "Subscriptions": 10,
+    "Redemptions": 5,
+    "Onboardings": 1,
+    "Alerts": null
+  },
+  "attacks": [
+    {
+      "name": "stolen subscriber key mints unbacked tokens",
+      "modeled_on": "Resolv USR, Mar 2026 (minting role on a single key, no mint limits)",
+      "action": "SUBSCRIBER_ROLE key calls subscribe(CAT28, ap2, 700,000) with no broker-settled order",
+      "on_chain_outcome": "mint succeeded (inside the 1,000,000/day cap)",
+      "expected_rules": [
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "fired_rules": [
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 10,
+      "alerts": [
+        {
+          "rule": "mint-without-settlement",
+          "severity": "critical",
+          "summary": "700000 tokens minted to ap2 with no broker-settled order behind it",
+          "fields": {
+            "amount": "700000000000000000000000",
+            "recipient": "ap2",
+            "subject": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941/1",
+            "token": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941",
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:08.856976315Z"
+        },
+        {
+          "rule": "supply-exceeds-custody",
+          "severity": "critical",
+          "summary": "CAT28 on-chain supply 950000 tokens exceeds the custodied position 250000 tokens",
+          "fields": {
+            "custody": "250000000000000000000000",
+            "series": "CAT28",
+            "subject": "CAT28/950000000000000000000000",
+            "supply": "950000000000000000000000"
+          },
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:08.857559627Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen redeemer key redirects a redemption",
+      "modeled_on": "audit FIND-015 (beneficiary is a call argument)",
+      "action": "ap1 deposits 50,000 CAT28 to redeem; REDEEMER_ROLE key redeems it naming ap2",
+      "on_chain_outcome": "burn succeeded; the off-chain payout would go to ap2",
+      "expected_rules": [
+        "redeem-attribution"
+      ],
+      "fired_rules": [
+        "redeem-attribution"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 208,
+      "alerts": [
+        {
+          "rule": "redeem-attribution",
+          "severity": "critical",
+          "summary": "redemption of 50000 tokens pays ap2, who has no matching deposit",
+          "fields": {
+            "amount": "50000000000000000000000",
+            "beneficiary": "ap2",
+            "subject": "0xc407fcc6c18aacb07c814d1f3a4d6fbbf3f1880f0fc2a731c29f67ab864e090a/1",
+            "token": "token:CAT28"
+          },
+          "block": 31,
+          "tx": "0xc407fcc6c18aacb07c814d1f3a4d6fbbf3f1880f0fc2a731c29f67ab864e090a",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:10.757168431Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen compliance key whitelists an attacker",
+      "modeled_on": "first half of a mint-to-attacker chain",
+      "action": "WHITELIST_ADMIN_ROLE key whitelists an address with no KYC record",
+      "on_chain_outcome": "attacker is now a legal mint target and redemption beneficiary",
+      "expected_rules": [
+        "whitelist-without-kyc"
+      ],
+      "fired_rules": [
+        "whitelist-without-kyc"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 18,
+      "alerts": [
+        {
+          "rule": "whitelist-without-kyc",
+          "severity": "critical",
+          "summary": "attacker whitelisted as an authorised participant with no KYC approval on record",
+          "fields": {
+            "account": "attacker",
+            "subject": "0xBcd4042DE499D14e55001CcbB24a551F3b954096"
+          },
+          "block": 30,
+          "tx": "0xa330e37398792528d39c7fca37ab739c522f9b3cb26b78c0982d081c60089907",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:12.312401566Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen NAV key walks the price",
+      "modeled_on": "upstream §6.3: ±10%/h is 'enough time to detect it' only if something detects it",
+      "action": "NAV signer pushes +9.5% one hour after the last push (inside the contract's 10% band)",
+      "on_chain_outcome": "contract accepted the push",
+      "expected_rules": [
+        "nav-divergence"
+      ],
+      "fired_rules": [
+        "nav-divergence"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 16,
+      "headroom": "next push the contract allows is 60 min later",
+      "alerts": [
+        {
+          "rule": "nav-divergence",
+          "severity": "critical",
+          "summary": "CAT28 NAV pushed at $1.0731, 950 bps from the reference $0.9800",
+          "fields": {
+            "answer": "107310000",
+            "divergence_bps": "950",
+            "reference": "98000000",
+            "reference_at": "2026-12-04T00:01:25Z",
+            "series": "CAT28",
+            "subject": "0x426bde30e369b21a85f9c5bc47d9ef23e9a3c2222792f9eec05e105a2d6b4ed6"
+          },
+          "block": 30,
+          "tx": "0x426bde30e369b21a85f9c5bc47d9ef23e9a3c2222792f9eec05e105a2d6b4ed6",
+          "chain_time": "2026-12-04T01:02:26Z",
+          "detected_at": "2026-12-06T23:43:13.907230694Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen NAV key widens the staleness window, then pushes stop",
+      "modeled_on": "D-22: setStalenessThreshold blinds isFresh() only",
+      "action": "NAV signer sets the staleness threshold to 30 days; no push for Friday's cut-off",
+      "on_chain_outcome": "isFresh() now reads true for 30 days",
+      "expected_rules": [
+        "config-change",
+        "nav-push-missed"
+      ],
+      "fired_rules": [
+        "config-change",
+        "nav-push-missed"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "headroom": "paged at Fri 20:00 EST for the Fri 17:00 cut-off (grace 3 h), isFresh() still true",
+      "alerts": [
+        {
+          "rule": "config-change",
+          "severity": "high",
+          "summary": "StalenessThresholdUpdated on nav:CAT28",
+          "fields": {
+            "contract": "nav:CAT28",
+            "event": "StalenessThresholdUpdated",
+            "subject": "0xe70221be98dcee98914731fa93de7baa33dc9f6575a2955f9dfd10746906f055/0/StalenessThresholdUpdated"
+          },
+          "block": 30,
+          "tx": "0xe70221be98dcee98914731fa93de7baa33dc9f6575a2955f9dfd10746906f055",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:15.078815596Z"
+        },
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "CAT28 NAV not pushed for the 2026-12-04 17:00 EST cut-off; last push 2026-12-04T00:01:25Z",
+          "fields": {
+            "due": "2026-12-04T17:00:00-05:00",
+            "last_push": "2026-12-04T00:01:25Z",
+            "series": "CAT28",
+            "subject": "CAT282026-12-04"
+          },
+          "chain_time": "2026-12-05T01:00:00Z",
+          "detected_at": "2026-12-06T23:43:15.233100525Z"
+        },
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "C28 NAV not pushed for the 2026-12-04 17:00 EST cut-off; last push 2026-12-04T00:01:26Z",
+          "fields": {
+            "due": "2026-12-04T17:00:00-05:00",
+            "last_push": "2026-12-04T00:01:26Z",
+            "series": "C28",
+            "subject": "C282026-12-04"
+          },
+          "chain_time": "2026-12-05T01:00:00Z",
+          "detected_at": "2026-12-06T23:43:15.234304754Z"
+        }
+      ]
+    },
+    {
+      "name": "governance key proposes a minter for an attacker",
+      "modeled_on": "StablR, May 2026 (one signer -\u003e admin takeover -\u003e mint)",
+      "action": "PROPOSER key schedules token.grantRole(MINTER_ROLE, attacker) through the 48 h timelock",
+      "on_chain_outcome": "proposal queued",
+      "expected_rules": [
+        "timelock-privileged-scheduled"
+      ],
+      "fired_rules": [
+        "timelock-privileged-scheduled"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 29,
+      "headroom": "48 h until anyone can execute it",
+      "alerts": [
+        {
+          "rule": "timelock-privileged-scheduled",
+          "severity": "critical",
+          "summary": "timelock call grantRole on token:CAT28 scheduled, executable 2026-12-06T00:01:26Z",
+          "fields": {
+            "args": "MINTER_ROLE -\u003e attacker",
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T00:01:26Z",
+            "function": "grantRole",
+            "subject": "8be6b6607cff2a5c2354cfc1c929ac8897bed380598fc2d03bb838d3db5c9fa8/0",
+            "target": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0x1fb3f56c4d390eab2de4ad6d23f754c2f0c82700a54c128ead41fd35f7cc1b78",
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:15.848429793Z"
+        }
+      ]
+    },
+    {
+      "name": "governance key proposes an upgrade",
+      "modeled_on": "upstream §7.2: admin compromise is unbounded, the delay is the only brake",
+      "action": "PROPOSER key schedules IssuanceManager.upgradeToAndCall(attacker contract)",
+      "on_chain_outcome": "proposal queued",
+      "expected_rules": [
+        "timelock-privileged-scheduled"
+      ],
+      "fired_rules": [
+        "timelock-privileged-scheduled"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 68,
+      "headroom": "48 h until anyone can execute it",
+      "alerts": [
+        {
+          "rule": "timelock-privileged-scheduled",
+          "severity": "critical",
+          "summary": "timelock call upgradeToAndCall on issuance_manager scheduled, executable 2026-12-06T00:01:27Z",
+          "fields": {
+            "args": "attacker",
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T00:01:27Z",
+            "function": "upgradeToAndCall",
+            "subject": "1f25fc5c7315db9897d2ab00e4319e907bb8cf9fd2a1c7bef8eb1cc6a63fa801/0",
+            "target": "issuance_manager"
+          },
+          "block": 30,
+          "tx": "0x98563996b43412c5a40de904fec1f7615cf771a678784a15b7269b851a04faed",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:17.550458029Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen keeper key unlists a sanctioned address",
+      "modeled_on": "upstream §6.3 SANCTIONS_UPDATER_ROLE row (evasion)",
+      "action": "keeper hot wallet removes an OFAC-listed Lazarus address from the mirror",
+      "on_chain_outcome": "the address can receive and move bond tokens again",
+      "expected_rules": [
+        "sanctions-unlisted"
+      ],
+      "fired_rules": [
+        "sanctions-unlisted"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 41,
+      "alerts": [
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x0330070FD38Ec3bB94F58FA55D40368271E9e54A removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x0330070FD38Ec3bB94F58FA55D40368271E9e54A",
+            "subject": "0xcf721fd195ee82d8f1c7ce4e54f97045250d9d67c5e9384dfecdf929a2976344/0/0x0330070FD38Ec3bB94F58FA55D40368271E9e54A"
+          },
+          "block": 30,
+          "tx": "0xcf721fd195ee82d8f1c7ce4e54f97045250d9d67c5e9384dfecdf929a2976344",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:19.18012475Z"
+        }
+      ]
+    },
+    {
+      "name": "compliance admin grants itself the updater role",
+      "modeled_on": "upstream §18 #9 ('worth an alerting rule')",
+      "action": "mirror DEFAULT_ADMIN_ROLE grants SANCTIONS_UPDATER_ROLE to itself",
+      "on_chain_outcome": "admin can now write the sanctions list directly",
+      "expected_rules": [
+        "role-drift"
+      ],
+      "fired_rules": [
+        "role-drift"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 67,
+      "alerts": [
+        {
+          "rule": "role-drift",
+          "severity": "critical",
+          "summary": "SANCTIONS_UPDATER_ROLE granted to compliance on sanctions_mirror, which the role matrix does not allow",
+          "fields": {
+            "account": "compliance",
+            "contract": "sanctions_mirror",
+            "role": "SANCTIONS_UPDATER_ROLE",
+            "sender": "compliance",
+            "subject": "sanctions_mirror/SANCTIONS_UPDATER_ROLE/0x9965507D1a55bcC2695C58ba16FB37d819B0A4dc"
+          },
+          "block": 30,
+          "tx": "0x779a8fe2944498c22cc8528b1415bc29c6c5bb83994e1c16b79a6c365000033b",
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:20.875578007Z"
+        }
+      ]
+    },
+    {
+      "name": "stolen subscriber key mints a small amount",
+      "modeled_on": "a mint sized to hide in normal volume",
+      "action": "SUBSCRIBER_ROLE key mints 1,000 CAT28 (0.1% of the daily cap) with no settled order",
+      "on_chain_outcome": "mint succeeded",
+      "expected_rules": [
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "fired_rules": [
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 36,
+      "alerts": [
+        {
+          "rule": "mint-without-settlement",
+          "severity": "critical",
+          "summary": "1000 tokens minted to ap1 with no broker-settled order behind it",
+          "fields": {
+            "amount": "1000000000000000000000",
+            "recipient": "ap1",
+            "subject": "0xcabfa97ec69c57013c5fa013071972e74fde046c5529b8ca21f8cbae9d4d6f95/1",
+            "token": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0xcabfa97ec69c57013c5fa013071972e74fde046c5529b8ca21f8cbae9d4d6f95",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:22.494597447Z"
+        },
+        {
+          "rule": "supply-exceeds-custody",
+          "severity": "critical",
+          "summary": "CAT28 on-chain supply 251000 tokens exceeds the custodied position 250000 tokens",
+          "fields": {
+            "custody": "250000000000000000000000",
+            "series": "CAT28",
+            "subject": "CAT28/251000000000000000000000",
+            "supply": "251000000000000000000000"
+          },
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:22.495425957Z"
+        }
+      ]
+    },
+    {
+      "name": "governance key hides a grant in a batch",
+      "modeled_on": "scheduleBatch: the privileged call is not the first in the batch",
+      "action": "PROPOSER key schedules [setDailyCap-like no-op, grantRole(MINTER_ROLE, attacker)] in one scheduleBatch",
+      "on_chain_outcome": "batch queued",
+      "expected_rules": [
+        "timelock-scheduled",
+        "timelock-privileged-scheduled"
+      ],
+      "fired_rules": [
+        "timelock-scheduled",
+        "timelock-privileged-scheduled"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 15,
+      "headroom": "48 h until anyone can execute it",
+      "alerts": [
+        {
+          "rule": "timelock-scheduled",
+          "severity": "high",
+          "summary": "timelock call 0xa9059cbb on token:CAT28 scheduled, executable 2026-12-06T00:01:27Z",
+          "fields": {
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T00:01:27Z",
+            "function": "0xa9059cbb",
+            "subject": "c03bf085d059a2e28abc9dd2328b47b944bb40a4b6508e738322459eb2686efd/0",
+            "target": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0xc448d75d4097ec50b57619379517b03399656faf68674caaf8b68caa58c36747",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:24.138730071Z"
+        },
+        {
+          "rule": "timelock-privileged-scheduled",
+          "severity": "critical",
+          "summary": "timelock call grantRole on token:C28 scheduled, executable 2026-12-06T00:01:27Z",
+          "fields": {
+            "args": "MINTER_ROLE -\u003e attacker",
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T00:01:27Z",
+            "function": "grantRole",
+            "subject": "c03bf085d059a2e28abc9dd2328b47b944bb40a4b6508e738322459eb2686efd/1",
+            "target": "token:C28"
+          },
+          "block": 30,
+          "tx": "0xc448d75d4097ec50b57619379517b03399656faf68674caaf8b68caa58c36747",
+          "chain_time": "2026-12-04T00:01:27Z",
+          "detected_at": "2026-12-06T23:43:24.138745932Z"
+        }
+      ]
+    },
+    {
+      "name": "truth endpoint down during a stolen-key mint",
+      "modeled_on": "an outage of the off-chain records must not silence the chain-only rules",
+      "action": "settled-orders endpoint returns errors; SUBSCRIBER_ROLE key mints 700,000; PROPOSER key schedules grantRole(MINTER_ROLE, attacker)",
+      "on_chain_outcome": "both succeeded",
+      "expected_rules": [
+        "truth-unavailable",
+        "mint-unverified",
+        "timelock-privileged-scheduled"
+      ],
+      "fired_rules": [
+        "truth-unavailable",
+        "mint-unverified",
+        "timelock-privileged-scheduled"
+      ],
+      "detected": true,
+      "manual": false,
+      "latency_ms": 212,
+      "alerts": [
+        {
+          "rule": "truth-unavailable",
+          "severity": "high",
+          "summary": "off-chain truth unavailable: GET /settled-orders: 503 Service Unavailable",
+          "fields": {
+            "subject": "truth"
+          },
+          "chain_time": "2026-12-06T23:43:25.186523294Z",
+          "detected_at": "2026-12-06T23:43:25.186524334Z"
+        },
+        {
+          "rule": "mint-unverified",
+          "severity": "high",
+          "summary": "700000 tokens minted to ap2; settled orders unavailable, re-checking when they are back",
+          "fields": {
+            "amount": "700000000000000000000000",
+            "subject": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941/1",
+            "token": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941",
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:25.719556121Z"
+        },
+        {
+          "rule": "timelock-privileged-scheduled",
+          "severity": "critical",
+          "summary": "timelock call grantRole on token:CAT28 scheduled, executable 2026-12-06T00:01:26Z",
+          "fields": {
+            "args": "MINTER_ROLE -\u003e attacker",
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T00:01:26Z",
+            "function": "grantRole",
+            "subject": "65066674ea7cbe4da94569410b92e8443678ea1a6130e71814d6be69304b63fa/0",
+            "target": "token:CAT28"
+          },
+          "block": 31,
+          "tx": "0xbc9a6c1ec56a1dd77e62cdafca624ad6acfce4d2f3c457a9a60f0f02d5c33ae7",
+          "chain_time": "2026-12-04T00:01:26Z",
+          "detected_at": "2026-12-06T23:43:25.970153294Z"
+        }
+      ]
+    },
+    {
+      "name": "records come back after the outage",
+      "modeled_on": "an unverified mint must not stay unverified",
+      "action": "settled-orders endpoint fails; SUBSCRIBER_ROLE key mints 700,000; the endpoint recovers",
+      "on_chain_outcome": "mint succeeded during the outage",
+      "expected_rules": [
+        "truth-unavailable",
+        "mint-unverified",
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "fired_rules": [
+        "truth-unavailable",
+        "mint-unverified",
+        "mint-without-settlement",
+        "supply-exceeds-custody"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "headroom": "unverified during the outage, critical on the first poll after recovery",
+      "alerts": [
+        {
+          "rule": "truth-unavailable",
+          "severity": "high",
+          "summary": "off-chain truth unavailable: GET /settled-orders: 503 Service Unavailable",
+          "fields": {
+            "subject": "truth"
+          },
+          "chain_time": "2026-12-06T23:43:27.060864446Z",
+          "detected_at": "2026-12-06T23:43:27.060865339Z"
+        },
+        {
+          "rule": "mint-unverified",
+          "severity": "high",
+          "summary": "700000 tokens minted to ap2; settled orders unavailable, re-checking when they are back",
+          "fields": {
+            "amount": "700000000000000000000000",
+            "subject": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941/1",
+            "token": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941",
+          "chain_time": "2026-12-04T00:02:26Z",
+          "detected_at": "2026-12-06T23:43:27.060872291Z"
+        },
+        {
+          "rule": "mint-without-settlement",
+          "severity": "critical",
+          "summary": "700000 tokens minted to ap2 with no broker-settled order behind it",
+          "fields": {
+            "amount": "700000000000000000000000",
+            "recipient": "ap2",
+            "subject": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941/1",
+            "token": "token:CAT28"
+          },
+          "block": 30,
+          "tx": "0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941",
+          "chain_time": "2026-12-04T00:02:26Z",
+          "detected_at": "2026-12-06T23:43:27.064549717Z"
+        },
+        {
+          "rule": "supply-exceeds-custody",
+          "severity": "critical",
+          "summary": "CAT28 on-chain supply 950000 tokens exceeds the custodied position 250000 tokens",
+          "fields": {
+            "custody": "250000000000000000000000",
+            "series": "CAT28",
+            "subject": "CAT28/950000000000000000000000",
+            "supply": "950000000000000000000000"
+          },
+          "chain_time": "2026-12-04T00:04:26Z",
+          "detected_at": "2026-12-06T23:43:27.064557638Z"
+        }
+      ]
+    },
+    {
+      "name": "watchtower down while a key is used",
+      "modeled_on": "a restart must not skip what happened while it was down",
+      "action": "watchtower stops; SUBSCRIBER_ROLE key mints 700,000 and the PROPOSER key schedules a grant; watchtower restarts from its saved cursor",
+      "on_chain_outcome": "mint and proposal landed while no watchtower ran",
+      "expected_rules": [
+        "mint-without-settlement",
+        "timelock-privileged-scheduled"
+      ],
+      "fired_rules": [
+        "mint-without-settlement",
+        "timelock-privileged-scheduled"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "headroom": "paged by the restarted instance's start-up scan, for a mint at Thu 20:02 EST",
+      "alerts": [
+        {
+          "rule": "mint-without-settlement",
+          "severity": "critical",
+          "summary": "700000 tokens minted to ap2 with no broker-settled order behind it",
+          "fields": {
+            "amount": "700000000000000000000000",
+            "recipient": "ap2",
+            "subject": "0xf9aac0fe05d57694a29ce909c0ff2e86080249fe8d78869b97af7bc718bcc184/1",
+            "token": "token:CAT28"
+          },
+          "block": 31,
+          "tx": "0xf9aac0fe05d57694a29ce909c0ff2e86080249fe8d78869b97af7bc718bcc184",
+          "chain_time": "2026-12-04T01:02:26Z",
+          "detected_at": "2026-12-06T23:43:27.250834377Z"
+        },
+        {
+          "rule": "timelock-privileged-scheduled",
+          "severity": "critical",
+          "summary": "timelock call grantRole on token:CAT28 scheduled, executable 2026-12-06T01:02:26Z",
+          "fields": {
+            "args": "MINTER_ROLE -\u003e attacker",
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T01:02:26Z",
+            "function": "grantRole",
+            "subject": "b3e8de994cafa87fb9233b492a68bff6b7a81bc3bc17703d5ee49afe89f21994/0",
+            "target": "token:CAT28"
+          },
+          "block": 32,
+          "tx": "0xf51f216a777c7358113d36b4b4a61c86139ea840145b1056f16cc8edd65d1fad",
+          "chain_time": "2026-12-04T01:02:26Z",
+          "detected_at": "2026-12-06T23:43:27.250857368Z"
+        }
+      ]
+    },
+    {
+      "name": "new series deployed through the timelock",
+      "modeled_on": "upstream §13.6: each series adds a token, feed and forwarder to watch",
+      "action": "governance deploys a third series through the 48 h timelock; then SUBSCRIBER_ROLE key mints on it with no settled order",
+      "on_chain_outcome": "series deployed after 48 h; unbacked mint on it succeeded",
+      "expected_rules": [
+        "timelock-scheduled",
+        "series-deployed",
+        "mint-without-settlement",
+        "custody-unknown",
+        "nav-unreadable"
+      ],
+      "fired_rules": [
+        "timelock-scheduled",
+        "series-deployed",
+        "mint-without-settlement",
+        "custody-unknown",
+        "nav-unreadable"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "alerts": [
+        {
+          "rule": "timelock-scheduled",
+          "severity": "high",
+          "summary": "timelock call 0x234aff7f on factory scheduled, executable 2026-12-06T23:00:01Z",
+          "fields": {
+            "delay": "48h0m0s",
+            "eta": "2026-12-06T23:00:01Z",
+            "function": "0x234aff7f",
+            "subject": "96036e742a8c26d0fccac3ad05114eb3f8e99ca4116d38fbc63ed1ecf2dfe934/0",
+            "target": "factory"
+          },
+          "block": 32,
+          "tx": "0xa20d7e72d81b5993c7911f935d0887cc37aa0906b4f05a57c43d54eb1f41c328",
+          "chain_time": "2026-12-04T23:00:01Z",
+          "detected_at": "2026-12-06T23:43:27.494206796Z"
+        },
+        {
+          "rule": "series-deployed",
+          "severity": "high",
+          "summary": "new series US037833EB24 deployed; now watched",
+          "fields": {
+            "nav": "0xEd46dE7A5F16D09b02fF3890DB11C91316196182",
+            "subject": "0x27b223FA4777b9DD1a5bDc20f99F87F3a08Dcc0b",
+            "token": "0x27b223FA4777b9DD1a5bDc20f99F87F3a08Dcc0b"
+          },
+          "block": 34,
+          "tx": "0xc95e40e0cd14f0ba6dc0ea8f4e134fe6f73731972999a4f5be3b2775f8718521",
+          "chain_time": "2026-12-06T23:02:01Z",
+          "detected_at": "2026-12-06T23:43:27.570611949Z"
+        },
+        {
+          "rule": "mint-without-settlement",
+          "severity": "critical",
+          "summary": "50000 tokens minted to ap1 with no broker-settled order behind it",
+          "fields": {
+            "amount": "50000000000000000000000",
+            "recipient": "ap1",
+            "subject": "0x107978ed270ac17c291786475578a983969aed665c4f0d1b988b3d3f82eda1e6/1",
+            "token": "token:US037833EB24"
+          },
+          "block": 36,
+          "tx": "0x107978ed270ac17c291786475578a983969aed665c4f0d1b988b3d3f82eda1e6",
+          "chain_time": "2026-12-06T23:04:01Z",
+          "detected_at": "2026-12-06T23:43:27.641253105Z"
+        },
+        {
+          "rule": "custody-unknown",
+          "severity": "high",
+          "summary": "US037833EB24 has 50000 tokens on-chain and no custodied position on record",
+          "fields": {
+            "series": "US037833EB24",
+            "subject": "US037833EB24"
+          },
+          "chain_time": "2026-12-06T23:05:01Z",
+          "detected_at": "2026-12-06T23:43:27.645782359Z"
+        },
+        {
+          "rule": "nav-unreadable",
+          "severity": "high",
+          "summary": "US037833EB24 has 50000 tokens outstanding and its NAV feed cannot be read: latestRoundData on 0xEd46dE7A5F16D09b02fF3890DB11C91316196182: execution reverted: custom error 0x995759f7",
+          "fields": {
+            "series": "US037833EB24",
+            "subject": "US037833EB24"
+          },
+          "chain_time": "2026-12-06T23:05:01Z",
+          "detected_at": "2026-12-06T23:43:27.646528406Z"
+        }
+      ]
+    },
+    {
+      "name": "NAV pusher dies after Friday",
+      "modeled_on": "upstream §11.4 ('page on the magnitude, not on the bool')",
+      "action": "Friday's NAV is pushed, then nothing; time runs hour by hour to Monday night",
+      "on_chain_outcome": "Friday pushed; no push Monday",
+      "expected_rules": [
+        "nav-push-missed"
+      ],
+      "fired_rules": [
+        "nav-push-missed"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "headroom": "0 pages in 48 weekend hourly polls; paged Mon 20:00 EST for the Mon 17:00 cut-off",
+      "alerts": [
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "CAT28 NAV not pushed for the 2026-12-07 17:00 EST cut-off; last push 2026-12-04T23:00:00Z",
+          "fields": {
+            "due": "2026-12-07T17:00:00-05:00",
+            "last_push": "2026-12-04T23:00:00Z",
+            "series": "CAT28",
+            "subject": "CAT282026-12-07"
+          },
+          "chain_time": "2026-12-08T01:00:00Z",
+          "detected_at": "2026-12-06T23:43:28.367352196Z"
+        },
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "C28 NAV not pushed for the 2026-12-07 17:00 EST cut-off; last push 2026-12-04T23:00:01Z",
+          "fields": {
+            "due": "2026-12-07T17:00:00-05:00",
+            "last_push": "2026-12-04T23:00:01Z",
+            "series": "C28",
+            "subject": "C282026-12-07"
+          },
+          "chain_time": "2026-12-08T01:00:00Z",
+          "detected_at": "2026-12-06T23:43:28.368474855Z"
+        }
+      ]
+    },
+    {
+      "name": "holiday list runs out",
+      "modeled_on": "a calendar that silently assumes 'trading day' would page on holidays or miss real gaps",
+      "action": "chain time reaches 2027-01-02, past the last published SIFMA date, with no NAV pushed since 4 Dec",
+      "on_chain_outcome": "no chain change",
+      "expected_rules": [
+        "calendar-not-covered",
+        "nav-push-missed"
+      ],
+      "fired_rules": [
+        "calendar-not-covered",
+        "nav-push-missed"
+      ],
+      "detected": true,
+      "manual": true,
+      "latency_ms": 0,
+      "alerts": [
+        {
+          "rule": "calendar-not-covered",
+          "severity": "high",
+          "summary": "calendar does not cover 2027-01-02; load the next published holiday list; checking weekdays only until it is updated",
+          "fields": {
+            "subject": "2027-01"
+          },
+          "chain_time": "2027-01-02T17:00:00Z",
+          "detected_at": "2026-12-06T23:43:28.443585086Z"
+        },
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "CAT28 NAV not pushed for the 2026-12-31 14:00 EST cut-off; last push 2026-12-04T00:01:25Z",
+          "fields": {
+            "due": "2026-12-31T14:00:00-05:00",
+            "last_push": "2026-12-04T00:01:25Z",
+            "series": "CAT28",
+            "subject": "CAT282026-12-31"
+          },
+          "chain_time": "2027-01-02T17:00:00Z",
+          "detected_at": "2026-12-06T23:43:28.443600229Z"
+        },
+        {
+          "rule": "nav-push-missed",
+          "severity": "high",
+          "summary": "C28 NAV not pushed for the 2026-12-31 14:00 EST cut-off; last push 2026-12-04T00:01:26Z",
+          "fields": {
+            "due": "2026-12-31T14:00:00-05:00",
+            "last_push": "2026-12-04T00:01:26Z",
+            "series": "C28",
+            "subject": "C282026-12-31"
+          },
+          "chain_time": "2027-01-02T17:00:00Z",
+          "detected_at": "2026-12-06T23:43:28.444574848Z"
+        }
+      ]
+    }
+  ],
+  "keeper": [
+    {
+      "name": "truncated download (40% of the file)",
+      "outcome": "refused: unparseable feed (SDN.XML: XML syntax error on line 406581: unexpected EOF)",
+      "writes": 0,
+      "mirror_check": "127/127 listed addresses still sanctioned",
+      "reports": [
+        {
+          "published": "0001-01-01T00:00:00Z",
+          "evm_count": 0,
+          "refused": "SDN.XML: XML syntax error on line 406581: unexpected EOF"
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "format change renames the crypto id type",
+      "outcome": "refused: EVM address count fell from 127 to 0 (more than 10%)",
+      "writes": 0,
+      "mirror_check": "127/127 listed addresses still sanctioned",
+      "reports": [
+        {
+          "published": "2026-12-09T00:00:00Z",
+          "evm_count": 0,
+          "refused": "EVM address count fell from 127 to 0 (more than 10%)"
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "older publication served (rollback / stale mirror)",
+      "outcome": "refused: publication 2026-11-18 is older than the last one applied (2026-12-02)",
+      "writes": 0,
+      "mirror_check": "127/127 listed addresses still sanctioned",
+      "reports": [
+        {
+          "published": "2026-11-18T00:00:00Z",
+          "evm_count": 127,
+          "refused": "publication 2026-11-18 is older than the last one applied (2026-12-02)"
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "genuine delisting of one address",
+      "outcome": "publication +7d -\u003e applied: +0 -0, 1 held; publication +14d -\u003e applied: +0 -1, 0 held",
+      "writes": 1,
+      "mirror_check": "delisted address sanctioned on chain: false",
+      "reports": [
+        {
+          "published": "2026-12-09T00:00:00Z",
+          "evm_count": 126,
+          "held_removals": [
+            "0x0330070fd38ec3bb94f58fa55d40368271e9e54a"
+          ]
+        },
+        {
+          "published": "2026-12-16T00:00:00Z",
+          "evm_count": 126,
+          "removed": [
+            "0x0330070fd38ec3bb94f58fa55d40368271e9e54a"
+          ]
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "new designation",
+      "outcome": "applied: +1 -0, 0 held",
+      "writes": 1,
+      "mirror_check": "new address sanctioned on chain: true",
+      "reports": [
+        {
+          "published": "2026-12-09T00:00:00Z",
+          "evm_count": 128,
+          "added": [
+            "0x22853a1570bb7c5c1d06e541c23b60c0020a1a25"
+          ]
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "glitch drops 8% of addresses (under the refusal threshold)",
+      "outcome": "10 addresses missing -\u003e applied: +0 -0, 10 held",
+      "writes": 0,
+      "mirror_check": "127/127 listed addresses still sanctioned",
+      "reports": [
+        {
+          "published": "2026-12-09T00:00:00Z",
+          "evm_count": 117,
+          "held_removals": [
+            "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
+            "0x04dba1194ee10112fe6c3207c0687def0e78bacf",
+            "0x08723392ed15743cc38513c4925f5e6be5c17243",
+            "0x08b2efdcdb8822efe5ad0eae55517cf5dc544251",
+            "0x0931ca4d13bb4ba75d9b7132ab690265d749a5e7",
+            "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+            "0x0ee5067b06776a89ccc7dc8ee369984ad7db5e06",
+            "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+            "0x12ea80238c7d805d003ce793594e92d84a6f4e8d",
+            "0x14779cec0b117d5194c750c55ea1f42086631964"
+          ]
+        }
+      ],
+      "watchtower_alerts": null
+    },
+    {
+      "name": "same glitch, keeper with its safety checks switched off",
+      "outcome": "10 addresses missing -\u003e applied: +0 -10, 0 held",
+      "writes": 10,
+      "mirror_check": "117/127 listed addresses still sanctioned",
+      "reports": [
+        {
+          "published": "2026-12-09T00:00:00Z",
+          "evm_count": 117,
+          "removed": [
+            "0x0330070fd38ec3bb94f58fa55d40368271e9e54a",
+            "0x04dba1194ee10112fe6c3207c0687def0e78bacf",
+            "0x08723392ed15743cc38513c4925f5e6be5c17243",
+            "0x08b2efdcdb8822efe5ad0eae55517cf5dc544251",
+            "0x0931ca4d13bb4ba75d9b7132ab690265d749a5e7",
+            "0x098b716b8aaf21512996dc57eb0615e2383e2f96",
+            "0x0ee5067b06776a89ccc7dc8ee369984ad7db5e06",
+            "0x12de548f79a50d2bd05481c8515c1ef5183666a9",
+            "0x12ea80238c7d805d003ce793594e92d84a6f4e8d",
+            "0x14779cec0b117d5194c750c55ea1f42086631964"
+          ]
+        }
+      ],
+      "watchtower_alerts": [
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x0330070FD38Ec3bB94F58FA55D40368271E9e54A removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x0330070FD38Ec3bB94F58FA55D40368271E9e54A",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x0330070FD38Ec3bB94F58FA55D40368271E9e54A"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540691545Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x04DBA1194ee10112fE6C3207C0687DEf0e78baCf removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x04DBA1194ee10112fE6C3207C0687DEf0e78baCf",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x04DBA1194ee10112fE6C3207C0687DEf0e78baCf"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540696733Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x08723392Ed15743cc38513C4925f5e6be5c17243 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x08723392Ed15743cc38513C4925f5e6be5c17243",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x08723392Ed15743cc38513C4925f5e6be5c17243"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540700944Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x08b2eFdcdB8822EfE5ad0Eae55517cf5DC544251 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x08b2eFdcdB8822EfE5ad0Eae55517cf5DC544251",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x08b2eFdcdB8822EfE5ad0Eae55517cf5DC544251"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540705753Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x0931cA4D13BB4ba75D9B7132AB690265D749a5E7"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540708635Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x098B716B8Aaf21512996dC57EB0615e2383E2f96",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x098B716B8Aaf21512996dC57EB0615e2383E2f96"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540713679Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x0Ee5067b06776A89CcC7dC8Ee369984AD7Db5e06 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x0Ee5067b06776A89CcC7dC8Ee369984AD7Db5e06",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x0Ee5067b06776A89CcC7dC8Ee369984AD7Db5e06"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540717362Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x12de548F79a50D2bd05481C8515C1eF5183666a9 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x12de548F79a50D2bd05481C8515C1eF5183666a9",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x12de548F79a50D2bd05481C8515C1eF5183666a9"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540720536Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x12Ea80238C7d805D003ce793594e92d84A6f4E8d removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x12Ea80238C7d805D003ce793594e92d84A6f4E8d",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x12Ea80238C7d805D003ce793594e92d84A6f4E8d"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540723304Z"
+        },
+        {
+          "rule": "sanctions-unlisted",
+          "severity": "critical",
+          "summary": "0x14779CEC0B117d5194c750C55Ea1f42086631964 removed from the on-chain sanctions mirror while still on the OFAC SDN list",
+          "fields": {
+            "address": "0x14779CEC0B117d5194c750C55Ea1f42086631964",
+            "subject": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166/0/0x14779CEC0B117d5194c750C55Ea1f42086631964"
+          },
+          "block": 31,
+          "tx": "0x1ba59d73d3dde846ccf1385d9ce13126a1d20b06ad582020201b38a7a5b55166",
+          "chain_time": "2026-12-10T00:00:00Z",
+          "detected_at": "2026-12-06T23:43:38.540728841Z"
+        }
+      ]
+    }
+  ],
+  "standalone": {
+    "config": "results/watch.drill.yaml",
+    "truth_url": "http://127.0.0.1:36343/",
+    "alerts_at_start": 0,
+    "attack_alert_lines": [
+      "{\"rule\":\"mint-without-settlement\",\"severity\":\"critical\",\"summary\":\"700000 tokens minted to ap2 with no broker-settled order behind it\",\"fields\":{\"amount\":\"700000000000000000000000\",\"recipient\":\"ap2\",\"subject\":\"0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941/1\",\"token\":\"token:CAT28\"},\"block\":30,\"tx\":\"0x8531acb93767cee89c510f523e9b542f976e8dfede5ee7ea925c8446f2b57941\",\"chain_time\":\"2026-12-04T00:01:27Z\",\"detected_at\":\"2026-12-06T23:43:39.18605558Z\"}",
+      "{\"rule\":\"supply-exceeds-custody\",\"severity\":\"critical\",\"summary\":\"CAT28 on-chain supply 950000 tokens exceeds the custodied position 250000 tokens\",\"fields\":{\"custody\":\"250000000000000000000000\",\"series\":\"CAT28\",\"subject\":\"CAT28/950000000000000000000000\",\"supply\":\"950000000000000000000000\"},\"chain_time\":\"2026-12-04T00:01:27Z\",\"detected_at\":\"2026-12-06T23:43:39.18674088Z\"}"
+    ],
+    "detected": true
+  }
+}
